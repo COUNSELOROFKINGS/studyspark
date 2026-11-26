@@ -189,7 +189,7 @@ function App() {
                   <span>{listening ? 'Stop' : 'Speak'}</span>
                 </button>
               </div>
-              <div className="voice-helper" aria-live="polite">{voiceMessage || (speechSupported ? 'Tap Speak to say your question instead of typing.' : 'Voice typing depends on your browser; your keyboard microphone may also work.')}</div>
+              <div className="voice-helper" aria-live="polite">{voiceMessage || (speechSupported ? 'Tap Speak to dictate. Your browser’s speech service may process audio online; review the words before sending notes to AI.' : 'Voice typing depends on your browser; your keyboard microphone may also work.')}</div>
               <div className="input-foot"><span>{notes.length} characters</span><button className="text-button" onClick={() => chooseSample('')}>Clear notes</button></div>
               <div className="sample-area"><div className="samples-label">NEED A STARTING POINT?</div><div className="sample-buttons">{samples.map(sample => <button key={sample.name} onClick={() => chooseSample(sample.notes)}>{sample.name}<span>↗</span></button>)}</div></div>
               <div className="divider" />
