@@ -1,46 +1,49 @@
 # Study Spark — #BuildHybridAI 2026
 
-Study Spark helps adult learners turn class, career, and personal study notes into clear explanations, compact study guides, and quick quizzes. It uses Firebase AI Logic hybrid inference: it tries Chrome's on-device model when supported, then falls back to a cloud-hosted model. The app labels the source used for each answer.
+Study Spark helps adult learners (18+) turn university, career, or personal study notes into a simpler explanation, a short study guide, or a mini quiz. It uses Firebase AI Logic hybrid inference: try the Chrome on-device model first, then use Firebase's cloud model when needed. The interface shows which source answered.
 
-## What we built during the hackathon
+The Gemini API terms require this app to be for adults. Study Spark asks visitors to confirm they are 18 or older. Notes are saved only in the browser's local storage. Before each AI request, Study Spark explains that notes may be sent to Google on cloud fallback. The free Gemini API tier may use submitted prompts and responses to improve Google products, and human reviewers may process them. Users should not submit sensitive, confidential, or personal information.
 
-- A web study workspace for pasting notes and choosing an explanation, study guide, or quiz.
-- Firebase AI Logic hybrid inference using PREFER_ON_DEVICE with an explicit cloud fallback model.
-- On-device model preparation started from the learner's action, with progress feedback.
-- A clear answer-source label showing whether an answer came from the device or the cloud.
-- A privacy notice explaining cloud fallback and an 18+ entry gate for the applicable Gemini terms.
-- Local-browser note storage, a responsive layout, example topics, and a beginner-friendly setup guide.
+## What Study Spark can do
 
-## Privacy and age requirement
+- Type or speak a study question or notes, then review and edit the transcript.
+- Choose a simple explanation, a study guide, or a short quiz.
+- Try Firebase AI Logic's on-device model first, with cloud fallback when needed.
+- See which source produced each answer.
 
-Study Spark is intended for adults aged 18 and older. Notes are stored in the current browser. When cloud fallback is used, the prompt and notes are sent to Google's model. The free Gemini API tier may use submitted prompts and responses to improve Google products, and human reviewers may process them. Do not submit personal, sensitive, or confidential information.
+Voice input uses the browser's speech-recognition service, which may process audio online. Learners can review the transcript before choosing to send their notes to the AI feature.
 
-## Firebase and platform
+## Challenge-fit checklist
 
-- Platform: Web, intended for Chrome Desktop.
-- AI: Firebase AI Logic with PREFER_ON_DEVICE hybrid inference and cloud fallback.
-- Protection: Firebase App Check with reCAPTCHA Enterprise in production. Local development uses a separately registered App Check debug token; never publish it.
-- The Firebase AI Logic SDK is imported and called in src/firebase.ts.
+- Web/Chrome app using Firebase AI Logic hybrid inference.
+- Uses the Firebase AI Logic SDK at runtime with PREFER_ON_DEVICE.
+- Calls initializeDeviceModel after a learner taps the action button.
+- Displays whether a response came from ON_DEVICE or IN_CLOUD inference.
+- App Check is implemented in the client and must be initialized and enforced in the Firebase project; debug mode is for local development only.
+- Keep a record of what was built during the contest submission period.
+- Public GitHub/GitLab repository and open-source license are required.
+- Add the project description and a public YouTube demo up to three minutes, in English or with English subtitles.
 
-On-device inference depends on Chrome Desktop 139 or newer, supported Prompt API availability, enabled browser settings, and device capability. The initial model download can take several minutes. If on-device inference is unavailable, the cloud fallback needs an internet connection.
+The four judging criteria are equally weighted: technological implementation, design, potential impact, and idea quality. The app is intentionally focused so its central user flow is easy to demonstrate.
 
-## Run it locally
+Submission deadline: November 30, 2026 at 2:00 p.m. Pacific Time (11:00 p.m. Lagos time).
+
+## Local setup
 
 1. Install Node.js 20 or newer.
 2. Create a Firebase project and enable Firebase AI Logic with the Gemini Developer API.
-3. Register a Firebase Web app. Copy .env.example to .env.local and fill in the Firebase configuration values.
-4. Configure App Check for the web app and add the reCAPTCHA Enterprise site key to VITE_RECAPTCHA_SITE_KEY. Keep App Check enforced for Firebase AI Logic.
-5. Start the app with npm install and npm run dev, then open the local address in Chrome Desktop.
-6. For localhost only, copy the App Check debug token from the browser console and register it in Firebase Console. Add that token to VITE_FIREBASE_APPCHECK_DEBUG_TOKEN in your local .env.local file, then restart the development server. Keep the token private and out of source control.
+3. Register a Web app in Firebase and copy its configuration values into a new .env.local file, using .env.example as the template.
+4. Set up App Check for the web app and add its site key in .env.local as VITE_RECAPTCHA_SITE_KEY. Keep App Check enforced for Firebase AI Logic.
+5. For local development, run the app once, copy the App Check debug token from the browser console, and register it in Firebase Console. Never share or publish that debug token.
+6. Run npm install, then npm run dev, and open the local address in Chrome Desktop 139 or newer.
 
-## License
+On-device web inference depends on Chrome Desktop 139 or newer, its Prompt API, and device support. The first model download may take several minutes. Firebase AI Logic's PREFER_ON_DEVICE mode automatically falls back to a cloud model when local inference is unavailable. Cloud fallback needs an internet connection and sends the notes in the request to Google.
 
-This project is released under the Apache License 2.0. See LICENSE.
+## Deploy and submit
 
-## Submission checklist
-
-- Public source repository with open-source license: this repository.
-- Public HTTPS demo: to be added after deployment.
-- Public YouTube demo, 3 minutes or shorter, in English or with English subtitles: to be added.
-- Devpost project write-up: describe the problem, value, functionality, Firebase AI Logic use, AI tools, and work completed during the submission period.
-- Deadline: November 30, 2026 at 2:00 p.m. Pacific Time (11:00 p.m. Lagos time).
+- Deploy the built app to a public HTTPS URL, such as Firebase Hosting.
+- Verify the public demo link works and is free to access.
+- Make the source repository public and include the Apache 2.0 license.
+- Upload a public YouTube demo of no more than three minutes.
+- Write the Devpost description in English: problem, solution, features, Firebase AI Logic use, AI tools/services, value, and what was built during the contest.
+- Keep the demo available during judging.
