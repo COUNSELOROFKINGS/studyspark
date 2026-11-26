@@ -53,11 +53,25 @@ function App() {
   const [adultConfirmed, setAdultConfirmed] = useState(() => sessionStorage.getItem('study-spark-adult-confirmed') === 'yes')
   const [listening, setListening] = useState(false)
   const [voiceMessage, setVoiceMessage] = useState('')
+  const [audioLevels, setAudioLevels] = useState<number[]>(Array.from({ length: 24 }, () => 0.08))
+  const [audioLoudness, setAudioLoudness] = useState(0)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const voiceBaseNotesRef = useRef('')
+  const audioContextRef = useRef<AudioContext | null>(null)
+  const microphoneStreamRef = useRef<MediaStream | null>(null)
+  const audioFrameRef = useRef<number | null>(null)
   const speechSupported = typeof window !== 'undefined' && Boolean((window as SpeechWindow).SpeechRecognition || (window as SpeechWindow).webkitSpeechRecognition)
 
-  useEffect(() => () => recognitionRef.current?.abort(), [])
+  useEffect(() => () => {
+    const recognition = recognitionRef.current
+    if (recognition) {
+      recognition.onend = null
+      recognition.onerror = null
+      recognition.onresult = null
+      recognition.abort()
+    }
+    stopAudioMeter(false)
+  }, [])
 
   useEffect(() => {
     if (notes) localStorage.setItem('study-spark-notes', notes)
@@ -102,10 +116,55 @@ function App() {
     setNotes(text); setAnswer(''); setError(''); setSource(null)
   }
 
-  function toggleVoiceInput() {
+  function stopAudioMeter(updateDisplay = true) {
+    if (audioFrameRef.current !== null) cancelAnimationFrame(audioFrameRef.current)
+    audioFrameRef.current = null
+    microphoneStreamRef.current?.getTracks().forEach(track => track.stop())
+    microphoneStreamRef.current = null
+    const context = audioContextRef.current
+    audioContextRef.current = null
+    if (context && context.state !== 'closed') void context.close()
+    if (updateDisplay) {
+      setAudioLevels(Array.from({ length: 24 }, () => 0.08))
+      setAudioLoudness(0)
+    }
+  }
+
+  async function startAudioMeter() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) throw new Error('Microphone audio measurement is not supported in this browser.')
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    microphoneStreamRef.current = stream
+    const context = new AudioContext()
+    audioContextRef.current = context
+    if (context.state === 'suspended') await context.resume()
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 512
+    const input = context.createMediaStreamSource(stream)
+    input.connect(analyser)
+    const spectrum = new Uint8Array(analyser.frequencyBinCount)
+    const waveform = new Uint8Array(analyser.fftSize)
+    const updateMeter = () => {
+      analyser.getByteFrequencyData(spectrum)
+      analyser.getByteTimeDomainData(waveform)
+      const bars = Array.from({ length: 24 }, (_, index) => {
+        const start = Math.floor(index * spectrum.length / 24)
+        const end = Math.max(start + 1, Math.floor((index + 1) * spectrum.length / 24))
+        const average = spectrum.slice(start, end).reduce((sum, value) => sum + value, 0) / (end - start)
+        return Math.max(0.08, average / 255)
+      })
+      const rms = Math.sqrt(waveform.reduce((sum, value) => sum + (value - 128) ** 2, 0) / waveform.length) / 128
+      setAudioLevels(bars)
+      setAudioLoudness(Math.min(1, rms * 2.5))
+      audioFrameRef.current = requestAnimationFrame(updateMeter)
+    }
+    updateMeter()
+  }
+
+  async function toggleVoiceInput() {
     if (listening) {
       recognitionRef.current?.stop()
       setListening(false)
+      stopAudioMeter()
       setVoiceMessage('Voice input stopped. You can edit the words before using them.')
       return
     }
@@ -133,26 +192,33 @@ function App() {
     }
     recognition.onerror = event => {
       setListening(false)
+      stopAudioMeter()
       setVoiceMessage(event.error === 'not-allowed'
         ? 'Microphone access is off. Allow it in your browser settings, then try again.'
         : 'I could not hear that clearly. Please try again or type your notes.')
     }
     recognition.onend = () => {
       setListening(false)
+      stopAudioMeter()
       recognitionRef.current = null
       setVoiceMessage(current => current.startsWith('Listening')
         ? 'Voice input ended. Review or edit the words before continuing.'
         : current)
     }
     recognitionRef.current = recognition
-    setVoiceMessage('Listening… Speak your question or notes, then pause.')
+    setVoiceMessage('Waiting for microphone permission…')
     setListening(true)
     try {
+      await startAudioMeter()
+      setVoiceMessage('Listening… Speak your question or notes, then pause.')
       recognition.start()
-    } catch {
+    } catch (err) {
+      stopAudioMeter()
       setListening(false)
       recognitionRef.current = null
-      setVoiceMessage('The microphone could not start. Please try again or type your notes.')
+      setVoiceMessage(err instanceof Error && /not.?allowed|permission/i.test(err.message)
+        ? 'Microphone access is off. Allow it in your browser settings, then try again.'
+        : 'The microphone could not start. Please try again or type your notes.')
     }
   }
 
@@ -189,7 +255,8 @@ function App() {
                   <span>{listening ? 'Stop' : 'Speak'}</span>
                 </button>
               </div>
-              <div className="voice-helper" aria-live="polite">{voiceMessage || (speechSupported ? 'Tap Speak to dictate. Your browser’s speech service may process audio online; review the words before sending notes to AI.' : 'Voice typing depends on your browser; your keyboard microphone may also work.')}</div>
+              {listening && <div className="audio-meter" role="img" aria-label={`Live sound frequency bars, relative loudness ${Math.round(audioLoudness * 100)} percent`}><span className="audio-meter-label">LIVE SOUND</span><div className="audio-bars">{audioLevels.map((level, index) => <span key={index} style={{ height: `${Math.max(4, level * 32)}px` }} />)}</div><span className="audio-meter-level">{Math.round(audioLoudness * 100)}%</span></div>}
+              <div className="voice-helper" aria-live="polite">{voiceMessage || (speechSupported ? 'Tap Speak to dictate. Live bars measure sound in this browser. Speech recognition may process audio online.' : 'Voice typing depends on your browser; your keyboard microphone may also work.')}</div>
               <div className="input-foot"><span>{notes.length} characters</span><button className="text-button" onClick={() => chooseSample('')}>Clear notes</button></div>
               <div className="sample-area"><div className="samples-label">NEED A STARTING POINT?</div><div className="sample-buttons">{samples.map(sample => <button key={sample.name} onClick={() => chooseSample(sample.notes)}>{sample.name}<span>↗</span></button>)}</div></div>
               <div className="divider" />
