@@ -1,11 +1,33 @@
-import { useEffect, useState } from 'react'
-import { BookOpen, Check, Cloud, Copy, FileText, Lightbulb, LoaderCircle, LockKeyhole, Sparkles, Wifi, WandSparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BookOpen, Check, Cloud, Copy, FileText, Lightbulb, LoaderCircle, LockKeyhole, Mic, MicOff, Sparkles, Wifi, WandSparkles } from 'lucide-react'
 import { appCheckConfigured, firebaseConfigured, makeStudyAid } from './firebase'
 import AgeGate from './AgeGate'
 import PrivacyNotice from './PrivacyNotice'
 
 type Action = 'explain' | 'guide' | 'quiz'
 type Source = 'ON_DEVICE' | 'IN_CLOUD' | 'UNKNOWN'
+
+type SpeechResultEvent = {
+  resultIndex: number
+  results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>
+}
+
+type SpeechRecognitionLike = {
+  lang: string
+  interimResults: boolean
+  continuous: boolean
+  onresult: ((event: SpeechResultEvent) => void) | null
+  onerror: ((event: { error: string }) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+  abort: () => void
+}
+
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike
+}
 
 const samples = [
   { name: 'Biology', notes: 'Photosynthesis is how plants turn sunlight into food. In their leaves, chlorophyll captures sunlight. Plants combine water from the soil with carbon dioxide from the air to make glucose, which stores energy. Oxygen is released as a by-product.' },
@@ -29,6 +51,13 @@ function App() {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [adultConfirmed, setAdultConfirmed] = useState(() => sessionStorage.getItem('study-spark-adult-confirmed') === 'yes')
+  const [listening, setListening] = useState(false)
+  const [voiceMessage, setVoiceMessage] = useState('')
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const voiceBaseNotesRef = useRef('')
+  const speechSupported = typeof window !== 'undefined' && Boolean((window as SpeechWindow).SpeechRecognition || (window as SpeechWindow).webkitSpeechRecognition)
+
+  useEffect(() => () => recognitionRef.current?.abort(), [])
 
   useEffect(() => {
     if (notes) localStorage.setItem('study-spark-notes', notes)
@@ -73,6 +102,60 @@ function App() {
     setNotes(text); setAnswer(''); setError(''); setSource(null)
   }
 
+  function toggleVoiceInput() {
+    if (listening) {
+      recognitionRef.current?.stop()
+      setListening(false)
+      setVoiceMessage('Voice input stopped. You can edit the words before using them.')
+      return
+    }
+
+    const SpeechRecognition = (window as SpeechWindow).SpeechRecognition || (window as SpeechWindow).webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      setVoiceMessage('Voice typing is not available in this browser. You can use your device’s keyboard microphone or type your notes.')
+      return
+    }
+
+    const recognition = new SpeechRecognition()
+    voiceBaseNotesRef.current = notes.trimEnd()
+    recognition.lang = navigator.language || 'en-US'
+    recognition.interimResults = true
+    recognition.continuous = false
+    recognition.onresult = event => {
+      const spokenWords = Array.from(event.results)
+        .map(result => result[0]?.transcript ?? '')
+        .join('')
+        .trim()
+      if (spokenWords) {
+        const base = voiceBaseNotesRef.current
+        setNotes(base ? `${base}\n${spokenWords}` : spokenWords)
+      }
+    }
+    recognition.onerror = event => {
+      setListening(false)
+      setVoiceMessage(event.error === 'not-allowed'
+        ? 'Microphone access is off. Allow it in your browser settings, then try again.'
+        : 'I could not hear that clearly. Please try again or type your notes.')
+    }
+    recognition.onend = () => {
+      setListening(false)
+      recognitionRef.current = null
+      setVoiceMessage(current => current.startsWith('Listening')
+        ? 'Voice input ended. Review or edit the words before continuing.'
+        : current)
+    }
+    recognitionRef.current = recognition
+    setVoiceMessage('Listening… Speak your question or notes, then pause.')
+    setListening(true)
+    try {
+      recognition.start()
+    } catch {
+      setListening(false)
+      recognitionRef.current = null
+      setVoiceMessage('The microphone could not start. Please try again or type your notes.')
+    }
+  }
+
   const actions = [
     { id: 'explain' as const, label: 'Explain simply', icon: Lightbulb },
     { id: 'guide' as const, label: 'Study guide', icon: BookOpen },
@@ -99,7 +182,14 @@ function App() {
           <div className="work-grid">
             <section className="input-card">
               <div className="card-head"><div className="card-title"><span className="icon-tile lilac"><FileText size={17} /></span><div><h3>Your notes</h3><p>Paste a lesson, notes, or a topic</p></div></div><span className="soft-tag">STEP 01</span></div>
-              <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Paste your notes here…&#10;&#10;Or choose a sample topic below to try Study Spark." aria-label="Your study notes" />
+              <div className="notes-input-wrap">
+                <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Paste your notes or ask a question…&#10;&#10;Or choose a sample topic below to try Study Spark." aria-label="Your study notes or question" />
+                <button className={'voice-button ' + (listening ? 'listening' : '')} onClick={toggleVoiceInput} aria-label={listening ? 'Stop voice input' : 'Speak your question or notes'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Speak your question or notes'}>
+                  {listening ? <MicOff size={15} /> : <Mic size={15} />}
+                  <span>{listening ? 'Stop' : 'Speak'}</span>
+                </button>
+              </div>
+              <div className="voice-helper" aria-live="polite">{voiceMessage || (speechSupported ? 'Tap Speak to say your question instead of typing.' : 'Voice typing depends on your browser; your keyboard microphone may also work.')}</div>
               <div className="input-foot"><span>{notes.length} characters</span><button className="text-button" onClick={() => chooseSample('')}>Clear notes</button></div>
               <div className="sample-area"><div className="samples-label">NEED A STARTING POINT?</div><div className="sample-buttons">{samples.map(sample => <button key={sample.name} onClick={() => chooseSample(sample.notes)}>{sample.name}<span>↗</span></button>)}</div></div>
               <div className="divider" />
