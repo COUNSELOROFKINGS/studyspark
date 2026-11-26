@@ -7,6 +7,7 @@ The Gemini API terms require this app to be for adults. Study Spark asks visitor
 ## What Study Spark can do
 
 - Type or speak a study question or notes, then review and edit the transcript.
+- See a live frequency bar display and relative sound level while speaking; audio is analyzed in the browser and the microphone stops when listening ends.
 - Choose a simple explanation, a study guide, or a short quiz.
 - Try Firebase AI Logic's on-device model first, with cloud fallback when needed.
 - See which source produced each answer.
