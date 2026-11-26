@@ -1,0 +1,4 @@
+.privacy-strip{display:flex;align-items:flex-start;gap:9px;margin:12px 0 0;padding:10px 12px;border:1px solid #ece8fa;border-radius:10px;background:#fbfaff;color:#77758b;font-size:10px;line-height:1.55}
+.privacy-strip svg{flex:none;margin-top:1px;color:#8069df}
+.privacy-strip strong{color:#514a70}
+@media(max-width:480px){.privacy-strip{font-size:9px;padding:9px 10px}}

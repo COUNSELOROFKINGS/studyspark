@@ -1,0 +1,14 @@
+.age-gate-page{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 10%,#fff 0,#f8f8fc 54%,#f1f1fb 100%);font-family:'DM Sans',sans-serif;color:#252840}
+.age-gate-card{width:min(100%,440px);padding:34px 30px 24px;border:1px solid #e9eaf1;border-radius:20px;background:#fff;box-shadow:0 18px 60px #292d5012;text-align:center}
+.age-gate-icon{width:50px;height:50px;margin:0 auto 15px;display:grid;place-items:center;border-radius:15px;background:#f0edff;color:#765ddd}
+.age-gate-brand{display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:24px;color:#795fe0;font:700 12px Manrope,sans-serif}
+.age-gate-brand span{color:#393c52}
+.age-gate-eyebrow{font-size:9px;letter-spacing:1.4px;font-weight:700;color:#8b82bd!important}
+.age-gate-card h1{margin:8px 0 10px;font:800 27px/1.15 Manrope,sans-serif;letter-spacing:-.8px;color:#22253b}
+.age-gate-card>p{margin:0 auto 22px;max-width:350px;color:#777b8e;font-size:13px;line-height:1.65}
+.age-gate-primary,.age-gate-secondary{width:100%;min-height:44px;border-radius:10px;font:700 12px 'DM Sans',sans-serif}
+.age-gate-primary{border:0;background:linear-gradient(100deg,#7159dc,#8b70e8);color:#fff;box-shadow:0 4px 10px #755ed62a}
+.age-gate-secondary{margin-top:8px;border:1px solid #e8e8ef;background:#fff;color:#777b8e}
+.age-gate-foot{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:20px;color:#9699aa;font-size:9px}
+.age-gate-foot svg{flex:none;color:#8875d9}
+@media(max-width:480px){.age-gate-card{padding:28px 20px 21px}.age-gate-card h1{font-size:24px}}
